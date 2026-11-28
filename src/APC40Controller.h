@@ -106,8 +106,11 @@ public:
     static const char* getTrackFaderName(uint8_t track);
 
     #ifdef ENABLE_PARAMETERS_MIDI_LEARN
+        enum class MIDILearnTransportButton : uint8_t { Record = 1, Session = 2 };
         bool midiLearnHostState = false;
         bool midiLearnDeviceState = false;
+        void setMIDILearnTransportButton(MIDILearnTransportButton button);
+        MIDILearnTransportButton getMIDILearnTransportButton() const { return midiLearnTransportButton; }
         void setMIDILearnDeviceState(bool state);
         void setMIDILearnHostState(bool state);
         void updateMidiLearnState();
@@ -139,7 +142,13 @@ private:
     RelativeEncoderState cueEncoderState;
     TransportButtonState transportButtons[3];
     bool sessionState = false;
+    bool recordState = false;
     #ifdef ENABLE_PARAMETERS_MIDI_LEARN
+        MIDILearnTransportButton midiLearnTransportButton = MIDILearnTransportButton::Session;
+        uint8_t midiLearnButtonNote() const {
+            return midiLearnTransportButton == MIDILearnTransportButton::Record
+                ? APC40MKII::transport::NOTE_BUTTON_RECORD : APC40MKII::transport::NOTE_BUTTON_SESSION;
+        }
         uint32_t midiLearnBlinkStart = 0;
         void proposeLearnCandidate(const APC40ControlEvent& event);
     #endif

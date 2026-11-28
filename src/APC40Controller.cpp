@@ -21,7 +21,7 @@ bool APC40Controller::init() {
     device.onNoteOn = [&](uint8_t note, uint8_t channel, uint8_t vel) {
         if (handleTransportButton(note, channel, vel)) {
             #ifdef ENABLE_PARAMETERS_MIDI_LEARN
-                if (note != APC40MKII::transport::NOTE_BUTTON_SESSION) {
+                if (note != midiLearnButtonNote()) {
                     const APC40ControlKind kind = note <= 39
                         ? APC40ControlKind::Pad : APC40ControlKind::Button;
                     proposeLearnCandidate({{kind, channel, note}, APC40InputPhase::Press, vel});
@@ -46,7 +46,7 @@ bool APC40Controller::init() {
             }
         }
         #ifdef ENABLE_PARAMETERS_MIDI_LEARN
-            if (note != APC40MKII::transport::NOTE_BUTTON_SESSION) {
+            if (note != midiLearnButtonNote()) {
                 const APC40ControlKind kind = note <= 39
                     ? APC40ControlKind::Pad : APC40ControlKind::Button;
                 proposeLearnCandidate({{kind, channel, note}, APC40InputPhase::Press, vel});
@@ -195,13 +195,18 @@ void APC40Controller::setPlayState(bool active) {
 }
 
 void APC40Controller::setRecordState(bool active) {
+    recordState = active;
+    #ifdef ENABLE_PARAMETERS_MIDI_LEARN
+        if (midiLearnHostState && midiLearnTransportButton == MIDILearnTransportButton::Record)
+            return;
+    #endif
     setTransportButtonState(1, active);
 }
 
 void APC40Controller::setSessionState(bool active) {
     sessionState = active;
     #ifdef ENABLE_PARAMETERS_MIDI_LEARN
-        if (midiLearnHostState)
+        if (midiLearnHostState && midiLearnTransportButton == MIDILearnTransportButton::Session)
             return;
     #endif
     setTransportButtonState(2, active);
@@ -234,7 +239,7 @@ bool APC40Controller::handleTransportButton(uint8_t note, uint8_t channel, uint8
             else if (button.control->onAPCValueChanged)
                 button.control->onAPCValueChanged(velocity);
             #ifdef ENABLE_PARAMETERS_MIDI_LEARN
-                else if (index == 2)
+                else if (index == static_cast<uint8_t>(midiLearnTransportButton))
                     setMIDILearnDeviceState(!midiLearnDeviceState);
             #endif
             redraw(button.control);
@@ -457,6 +462,17 @@ APCControl* APC40Controller::find_control(uint8_t note, uint8_t channel, APCCont
 }
 
 #ifdef ENABLE_PARAMETERS_MIDI_LEARN
+    void APC40Controller::setMIDILearnTransportButton(MIDILearnTransportButton button) {
+        if ((button != MIDILearnTransportButton::Record && button != MIDILearnTransportButton::Session)
+                || button == midiLearnTransportButton) return;
+        const uint8_t previous = static_cast<uint8_t>(midiLearnTransportButton);
+        midiLearnDeviceState = false;
+        midiLearnTransportButton = button;
+        midiLearnBlinkStart = millisProvider ? millisProvider() : 0;
+        setTransportButtonState(previous, previous == 1 ? recordState : sessionState);
+        updateMidiLearnState();
+    }
+
     void APC40Controller::setMIDILearnHostState(bool state) {
         if (midiLearnHostState == state)
             return;
@@ -475,11 +491,11 @@ APCControl* APC40Controller::find_control(uint8_t note, uint8_t channel, APCCont
         updateMidiLearnState();
     }
     void APC40Controller::updateMidiLearnState() {
-        bool active = sessionState;
+        bool active = midiLearnTransportButton == MIDILearnTransportButton::Record ? recordState : sessionState;
         if (midiLearnHostState)
             active = !midiLearnDeviceState || !millisProvider ||
                 ((static_cast<uint32_t>(millisProvider() - midiLearnBlinkStart) / 250) % 2 == 0);
-        setTransportButtonState(2, active);
+        setTransportButtonState(static_cast<uint8_t>(midiLearnTransportButton), active);
     }
     MIDILearnState APC40Controller::getMidiLearnState() const {
         if (midiLearnHostState && midiLearnDeviceState) {

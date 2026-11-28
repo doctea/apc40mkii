@@ -125,7 +125,9 @@ both are installed, only the explicit callback runs. `sendNoteOn()` and
 `sendNoteOff()` now return the backend send result; callers may ignore it.
 
 Nexus6 uses `clock_stop()`/`clock_continue()` for pause/resume, without resetting
-song position, and mirrors its authoritative `playing` state. RECORD toggles
+song position, and mirrors its authoritative `playing` state. With Session
+enabled, SESSION opens the app page and RECORD arms MIDI learn. Without that
+mapping, RECORD toggles
 the app-owned `transport_state.record_enabled`, initially false. This is a mode
 flag, not an implemented recorder. Other software can change that flag directly
 or use the behavior's `set_record_enabled()`; the regular behavior loop updates
@@ -141,8 +143,9 @@ enable portable capture state and `onLearnCandidate(const APC40ControlEvent&)`.
 The core never includes or calls `ParameterManager`. A candidate contains a
 typed control kind, zero-based bank/index, input phase, and raw MIDI value.
 Track and device knobs preserve the bank at input time; track/master/crossfaders,
-nonzero Cue detents, and APC button/pad presses also produce candidates. SESSION
-is reserved for arming and is not learnable. Note candidates preserve the
+nonzero Cue detents, and APC button/pad presses also produce candidates. The
+selected learn transport button is reserved for arming and is not learnable.
+It defaults to SESSION. Note candidates preserve the
 zero-based MIDI channel and note number. Tempo, wrong-channel CC messages,
 releases, and unknown CCs do not produce candidates.
 
@@ -154,6 +157,15 @@ sides are active. Supply `setMillisProvider()` for blinking; without a clock,
 active capture stays solid. LED sends retain normal deduplication and retry.
 Cancellation and disconnect clear device arming. Inactive feedback restores the
 normal state set through `setSessionState()`.
+
+Apps can instead call
+`setMIDILearnTransportButton(APC40Controller::MIDILearnTransportButton::Record)`.
+The selected button consistently owns fallback arming, candidate exclusion, and
+pending/blinking feedback; an explicit callback remains authoritative. RECORD
+feedback restores `setRecordState()` on cancellation. Changing the selection
+disarms device capture and restores the previous button's normal state.
+Nexus6 Session builds select RECORD and separately reserve SESSION for page
+navigation. Other consumers keep the SESSION default.
 
 Return `true` from `onLearnCandidate` only when an assignment succeeds; this
 disarms device capture. Returning `false` leaves it armed. This result is
