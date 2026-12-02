@@ -1,0 +1,8 @@
+build
+.vscode
+*.vcxproj*
+external/
+CMakeCache.txt
+*.pdf
+CMakeFiles
+*.sln
