@@ -37,6 +37,8 @@ public:
 
     // Callback: (encoderIndex, bankIndex, value)
     std::function<void(int, int, uint8_t)> onBankedChange;
+    // Callback: (bankIndex); only for bank button presses, not reconnect redraws
+    std::function<void(int)> onBankSelected;
 
     void redraw();
 

@@ -76,6 +76,8 @@ void APC40BankSet::handleButton(uint8_t note, uint8_t vel, uint8_t channel) {
         APCControl* button = (*bankButtons)[i];
         if (button->midiNote == note && button->midiChannel == channel) {
             setBank(i);
+            if (onBankSelected)
+                onBankSelected(i);
             return;
         }
     }

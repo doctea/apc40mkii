@@ -88,6 +88,8 @@ public:
     std::function<void(int16_t)> onTempoEncoderDelta;
     std::function<void(int16_t)> onCueEncoderDelta;
     std::function<void(APC40TrackKnobBank, uint8_t, uint8_t)> onTrackKnobChanged;
+    std::function<void(uint8_t, uint8_t, uint8_t)> onDeviceKnobChanged;
+    std::function<void(uint8_t)> onDeviceBankSelected;
 
     void setMillisProvider(std::function<uint32_t()> provider);
     void setTempoEncoderAcceleration(APC40EncoderAcceleration acceleration);
@@ -104,6 +106,7 @@ public:
     static const char* getTrackKnobGroupName(APC40TrackKnobBank bank);
     static const char* getTrackKnobName(APC40TrackKnobBank bank, uint8_t track);
     static const char* getTrackFaderName(uint8_t track);
+    static const char* getDeviceBankName(uint8_t bank);
 
     #ifdef ENABLE_PARAMETERS_MIDI_LEARN
         enum class MIDILearnTransportButton : uint8_t { Record = 1, Session = 2 };

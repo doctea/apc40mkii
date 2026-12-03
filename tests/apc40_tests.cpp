@@ -424,6 +424,27 @@ void testLogicalTrackKnobAPI() {
         actualState.value == 44 && actualState.polarity == userState.polarity &&
         actualState.ringMode == userState.ringMode,
         "Physical turn did not update only the addressed logical knob value");
+
+    uint8_t deviceBank = 0;
+    uint8_t deviceKnob = 0;
+    uint8_t deviceValue = 0;
+    int selectedBank = -1;
+    controller.onDeviceKnobChanged = [&](uint8_t bank, uint8_t knob, uint8_t value) {
+        deviceBank = bank;
+        deviceKnob = knob;
+        deviceValue = value;
+    };
+    controller.onDeviceBankSelected = [&](uint8_t bank) { selectedBank = bank; };
+    transport.receive({0x90, APC40MKII::device::NOTE_BUTTON_6, 127});
+    require(selectedBank == 5, "Device bank selection was not reported");
+    require(std::string(APC40Controller::getDeviceBankName(5)) == "Device 6" &&
+        !APC40Controller::getDeviceBankName(8), "Device bank names changed");
+    selectedBank = -1;
+    transport.receive({0xB0, static_cast<uint8_t>(APC40MKII::device::CC_KNOB_1 + 2), 91});
+    require(deviceBank == 5 && deviceKnob == 2 && deviceValue == 91,
+        "Device knob callback did not identify its bank and knob");
+    controller.bank_sets[1]->setBank(2);
+    require(selectedBank == -1, "Programmatic bank redraw was reported as a bank selection");
 }
 
 void testMessageDecoding() {

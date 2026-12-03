@@ -359,21 +359,31 @@ void APC40Controller::setup_banks() {
         APC40MKII::device::NOTE_BUTTON_8
     };
     static const char* device_labels[] = {
-        "Device 1",
-        "Device 2",
-        "Device 3",
-        "Device 4",
-        "Device 5",
-        "Device 6",
-        "Device 7",
-        "Device 8"
+        getDeviceBankName(0),
+        getDeviceBankName(1),
+        getDeviceBankName(2),
+        getDeviceBankName(3),
+        getDeviceBankName(4),
+        getDeviceBankName(5),
+        getDeviceBankName(6),
+        getDeviceBankName(7)
     };
-    bank_sets.add(new APC40BankSet(
+    auto* deviceKnobs = new APC40BankSet(
         this, "Device Knobs", 8,
         device_buttons,
         device_labels,
         APC40MKII::device::CC_KNOB_1, 8
-    ));
+    );
+    deviceKnobs->onBankedChange = [this](int knob, int bank, uint8_t value) {
+        if (onDeviceKnobChanged)
+            onDeviceKnobChanged(static_cast<uint8_t>(bank),
+                static_cast<uint8_t>(knob), value);
+    };
+    deviceKnobs->onBankSelected = [this](int bank) {
+        if (onDeviceBankSelected)
+            onDeviceBankSelected(static_cast<uint8_t>(bank));
+    };
+    bank_sets.add(deviceKnobs);
 
 }
 
@@ -407,6 +417,14 @@ bool APC40Controller::setKnobState(APC40ControlId control, const APC40VirtualEnc
     if (bankSetIndex < 0 || bankSetIndex >= static_cast<int>(bank_sets.size()))
         return false;
     return bank_sets[bankSetIndex]->setEncoderState(control.index, control.bank, state);
+}
+
+const char* APC40Controller::getDeviceBankName(uint8_t bank) {
+    static const char* const names[] = {
+        "Device 1", "Device 2", "Device 3", "Device 4",
+        "Device 5", "Device 6", "Device 7", "Device 8"
+    };
+    return bank < 8 ? names[bank] : nullptr;
 }
 
 const char* APC40Controller::getTrackKnobBankName(APC40TrackKnobBank bank) {
